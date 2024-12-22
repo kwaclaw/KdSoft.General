@@ -5,12 +5,12 @@
   <PropertyGroup>
     <Title>KdSoft.Serialization</Title>
     <Description>KdSoft.Serialization Class Library</Description>
-    <VersionPrefix>2.1.0</VersionPrefix>
+    <VersionPrefix>2.1.1</VersionPrefix>
     <TargetFrameworks>netstandard2.0;netstandard2.1;net461;net6.0</TargetFrameworks>
     <SignAssembly>False</SignAssembly>
     <AssemblyOriginatorKeyFile>KdSoft.Utils.Shared.pfx</AssemblyOriginatorKeyFile>
     <PackageReleaseNotes>
-      Updated to net6.0 target framework. Enabled nullable reference types.
+        Nuget updates.
     </PackageReleaseNotes>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -26,7 +26,7 @@
     <PackageReference Include="System.Memory" Version="4.5.5" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.0.0" />
+    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.0" />
   </ItemGroup>
 
   <ItemGroup>
