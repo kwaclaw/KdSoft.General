@@ -10,7 +10,7 @@
     <SignAssembly>False</SignAssembly>
     <AssemblyOriginatorKeyFile>KdSoft.Utils.Shared.pfx</AssemblyOriginatorKeyFile>
     <PackageReleaseNotes>
-        Nuget updates.
+      Dependency updates.
     </PackageReleaseNotes>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -23,7 +23,7 @@
     <PackageReference Include="System.Memory" Version="4.5.5" />
   </ItemGroup>
   <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' ">
-    <PackageReference Include="System.Memory" Version="4.5.5" />
+    <PackageReference Include="System.Memory" Version="4.6.0" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.0" />

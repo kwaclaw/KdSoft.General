@@ -8,7 +8,7 @@
     <VersionPrefix>2.0.5</VersionPrefix>
     <Nullable>enable</Nullable>
     <PackageReleaseNotes>
-      Updated to Microsoft.FASTER.Core v2.5.11, which is binary incompatible with versions &lt; 2.0.8.
+      Dependency updates.
     </PackageReleaseNotes>
   </PropertyGroup>
 
