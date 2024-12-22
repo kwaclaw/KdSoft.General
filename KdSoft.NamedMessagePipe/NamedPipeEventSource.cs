@@ -22,12 +22,9 @@ namespace KdSoft.NamedMessagePipe
 #if NETFRAMEWORK
         static readonly JsonSerializerSettings JsonSerializerSettings;
 
-        static NamedPipeEventSource()
-        {
-            var settings = new JsonSerializerSettings
-            {
-                ContractResolver = new PropertyIgnoreContractResolver
-                {
+        static NamedPipeEventSource() {
+            var settings = new JsonSerializerSettings {
+                ContractResolver = new PropertyIgnoreContractResolver {
                     // necessary to have the value treated as normal JSON object by Json.Net
                     IgnoreSerializableAttribute = true,
                     IgnoreSerializableInterface = true
@@ -41,14 +38,12 @@ namespace KdSoft.NamedMessagePipe
             JsonSerializerSettings = settings;
         }
 
-        static string? SerializeException(ExceptionFlyweight ex)
-        {
+        static string? SerializeException(ExceptionFlyweight ex) {
             try { return JsonConvert.SerializeObject(ex, JsonSerializerSettings); }
             catch { return ex.Message; }
         }
 
-        static string SerializeExceptionData(IDictionary? exData)
-        {
+        static string SerializeExceptionData(IDictionary? exData) {
             if ((exData?.Count ?? 0) == 0)
                 return "";
             try { return JsonConvert.SerializeObject(exData, JsonSerializerSettings); }

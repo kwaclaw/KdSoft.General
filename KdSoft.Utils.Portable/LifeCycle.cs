@@ -2,75 +2,75 @@
 
 namespace KdSoft.Utils
 {
-  /// <summary>
-  /// Interface for managing object life cycle
-  /// </summary>
-  public interface ILifeCycle
-  {
     /// <summary>
-    /// Checks if object's life-cycle is still active, and initiates object disposal if life-cycle has ended.
-    /// Ongoing operations (calls in progress) will still be finished.
+    /// Interface for managing object life cycle
     /// </summary>
-    /// <returns><c>true</c> if life-cycle is active, <c>false</c> otherwise.</returns>
-    /// <remarks>Must not throw an exception. Should have very short duration (possibly starting async background operation for disposal).</remarks>
-    bool CheckAlive();
+    public interface ILifeCycle
+    {
+        /// <summary>
+        /// Checks if object's life-cycle is still active, and initiates object disposal if life-cycle has ended.
+        /// Ongoing operations (calls in progress) will still be finished.
+        /// </summary>
+        /// <returns><c>true</c> if life-cycle is active, <c>false</c> otherwise.</returns>
+        /// <remarks>Must not throw an exception. Should have very short duration (possibly starting async background operation for disposal).</remarks>
+        bool CheckAlive();
+
+        /// <summary>
+        /// Terminates life-cycle, even if its natural end condition has not been reached yet.
+        /// Ongoing operations (calls in progress) will still be finished.
+        /// </summary>
+        /// <remarks>Must not throw an exception.</remarks>
+        void Terminate();
+    }
 
     /// <summary>
-    /// Terminates life-cycle, even if its natural end condition has not been reached yet.
-    /// Ongoing operations (calls in progress) will still be finished.
+    /// Interface that a life-cycle aware object must implement.
     /// </summary>
-    /// <remarks>Must not throw an exception.</remarks>
-    void Terminate();
-  }
-
-  /// <summary>
-  /// Interface that a life-cycle aware object must implement.
-  /// </summary>
-  public interface ILifeCycleAware<T> where T : ILifeCycle
-  {
-    /// <summary>
-    /// Returns the <see cref="ILifeCycle"/> derived interface for the object.
-    /// </summary>
-    T GetLifeCycle();
-  }
-
-  /// <summary>
-  /// Interface for objects that have a "non-activity time-out" based life-cycle.
-  /// </summary>
-  public interface ITimedLifeCycle: ILifeCycle
-  {
-    /// <summary>
-    /// Timespan of non-activity after which object should be destroyed.
-    /// </summary>
-    TimeSpan LifeSpan { get; }
+    public interface ILifeCycleAware<T> where T : ILifeCycle
+    {
+        /// <summary>
+        /// Returns the <see cref="ILifeCycle"/> derived interface for the object.
+        /// </summary>
+        T GetLifeCycle();
+    }
 
     /// <summary>
-    /// Must be called whenever the object is used/activated to "renew its lease on life".
+    /// Interface for objects that have a "non-activity time-out" based life-cycle.
     /// </summary>
-    /// <returns>The time of use, or <c>null</c> when object has already expired.</returns>
-    DateTimeOffset? Used();
+    public interface ITimedLifeCycle: ILifeCycle
+    {
+        /// <summary>
+        /// Timespan of non-activity after which object should be destroyed.
+        /// </summary>
+        TimeSpan LifeSpan { get; }
+
+        /// <summary>
+        /// Must be called whenever the object is used/activated to "renew its lease on life".
+        /// </summary>
+        /// <returns>The time of use, or <c>null</c> when object has already expired.</returns>
+        DateTimeOffset? Used();
+
+        /// <summary>
+        /// Returns the time of last use.
+        /// </summary>
+        DateTimeOffset LastUsed { get; }
+    }
 
     /// <summary>
-    /// Returns the time of last use.
+    /// Interface for objects that are reference-counted.
     /// </summary>
-    DateTimeOffset LastUsed { get; }
-  }
+    public interface IRefCountLifeCycle: ILifeCycle
+    {
+        /// <summary>
+        /// Increments reference count.
+        /// </summary>
+        /// <returns>New reference count.</returns>
+        int IncRefCount();
 
-  /// <summary>
-  /// Interface for objects that are reference-counted.
-  /// </summary>
-  public interface IRefCountLifeCycle: ILifeCycle
-  {
-    /// <summary>
-    /// Increments reference count.
-    /// </summary>
-    /// <returns>New reference count.</returns>
-    int IncRefCount();
-
-    /// <summary>
-    /// Decrements reference count.
-    /// </summary>
-    /// <returns>New reference count.</returns>
-    int DecRefCount();
-  }
+        /// <summary>
+        /// Decrements reference count.
+        /// </summary>
+        /// <returns>New reference count.</returns>
+        int DecRefCount();
+    }
 }

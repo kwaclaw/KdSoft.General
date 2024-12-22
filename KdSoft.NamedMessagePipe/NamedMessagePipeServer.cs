@@ -57,7 +57,7 @@ namespace KdSoft.NamedMessagePipe
 
             var pipeOptions = PipeOptions.WriteThrough | PipeOptions.Asynchronous;
             _serverStream = new NamedPipeServerStream(PipeName, PipeDirection.InOut, maxServers, PipeTransmissionMode.Byte, pipeOptions, 0, 0, security);
-            
+
             _listenTask = Listen(_pipeline.Writer);
             listenCancelToken.Register(() => {
                 if (_serverStream.IsConnected) {

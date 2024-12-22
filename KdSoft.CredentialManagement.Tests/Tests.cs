@@ -30,7 +30,7 @@ namespace KdSoft.CredentialManagement.Tests
 
             var credential2 = Credential.Read("http://bumble.bee.com", CredentialType.Generic);
             CheckWin32Error();
-            
+
             Assert.NotNull(credential2);
             Assert.Equal(credential.Username, credential2.Username);
             Assert.Equal(credential.Password, credential2.Password);

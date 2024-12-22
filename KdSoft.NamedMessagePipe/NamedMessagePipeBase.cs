@@ -155,7 +155,7 @@ namespace KdSoft.NamedMessagePipe
             var observeExceptionTask = task.ContinueWith(t => {
                 var ex = task.Exception;
             }, TaskContinuationOptions.OnlyOnFaulted);
-            
+
             var cancelSource = new TaskCompletionSource<T>();
             cancelToken.Register(() => {
                 cancelSource.SetCanceled();
