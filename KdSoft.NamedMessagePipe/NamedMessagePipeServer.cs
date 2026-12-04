@@ -171,65 +171,95 @@ namespace KdSoft.NamedMessagePipe
 #if NETFRAMEWORK
             var buffer = new byte[_minBufferSize];
 #endif
-            while (!_listenCancelToken.IsCancellationRequested) {
-                try {
-                    //BUG: on .NET Framework, WaitForConnectionAsync cannot be cancelled properly!
-                    //     It might work to call _ServerStream.Disconnect().
-                    await _serverStream.WaitForConnectionAsync(_listenCancelToken).ConfigureAwait(false);
+            bool canReconnect = true;
+            try {
+                while (canReconnect && !_listenCancelToken.IsCancellationRequested) {
+                    bool connected = false;
+                    try {
+                        //BUG: on .NET Framework, WaitForConnectionAsync cannot be cancelled properly!
+                        //     It might work to call _ServerStream.Disconnect().
+                        await _serverStream.WaitForConnectionAsync(_listenCancelToken).ConfigureAwait(false);
+                        connected = true;
 
-                    PipeLines.FlushResult writeResult = default;
-                    int byteCount = 0;
-                    while (!_listenCancelToken.IsCancellationRequested) {
-                        NamedPipeEventSource.Log.ListenBeginRead(nameof(NamedMessagePipeServer), PipeName, InstanceId);
+                        PipeLines.FlushResult writeResult = default;
+                        int byteCount = 0;
+                        while (!_listenCancelToken.IsCancellationRequested) {
+                            NamedPipeEventSource.Log.ListenBeginRead(nameof(NamedMessagePipeServer), PipeName, InstanceId);
 #if NETFRAMEWORK
-                        byteCount = await MakeCancellable(() => _serverStream.Read(buffer, 0, buffer.Length), _listenCancelToken).ConfigureAwait(false);
-                        NamedPipeEventSource.Log.ListenEndRead(nameof(NamedMessagePipeServer), PipeName, InstanceId);
-                        var memory = new ReadOnlyMemory<byte>(buffer, 0, byteCount);
-                        await pipelineWriter.WriteAsync(memory, _listenCancelToken).ConfigureAwait(false);
+                            byteCount = await MakeCancellable(() => _serverStream.Read(buffer, 0, buffer.Length), _listenCancelToken).ConfigureAwait(false);
+                            NamedPipeEventSource.Log.ListenEndRead(nameof(NamedMessagePipeServer), PipeName, InstanceId);
+                            var memory = new ReadOnlyMemory<byte>(buffer, 0, byteCount);
+                            await pipelineWriter.WriteAsync(memory, _listenCancelToken).ConfigureAwait(false);
 #else
-                        var memory = pipelineWriter.GetMemory(_minBufferSize);
-                        byteCount = await _serverStream.ReadAsync(memory, _listenCancelToken).ConfigureAwait(false);
-                        NamedPipeEventSource.Log.ListenEndRead(nameof(NamedMessagePipeServer), PipeName, InstanceId);
-                        pipelineWriter.Advance(byteCount);
+                            var memory = pipelineWriter.GetMemory(_minBufferSize);
+                            byteCount = await _serverStream.ReadAsync(memory, _listenCancelToken).ConfigureAwait(false);
+                            NamedPipeEventSource.Log.ListenEndRead(nameof(NamedMessagePipeServer), PipeName, InstanceId);
+                            pipelineWriter.Advance(byteCount);
 #endif
 
-                        if (byteCount == 0) {
-                            break;
-                        }
+                            if (byteCount == 0) {
+                                break;
+                            }
 
-                        writeResult = await pipelineWriter.FlushAsync(_listenCancelToken).ConfigureAwait(false);
-                        if (writeResult.IsCompleted || writeResult.IsCanceled) {
-                            break;
+                            writeResult = await pipelineWriter.FlushAsync(_listenCancelToken).ConfigureAwait(false);
+                            if (writeResult.IsCompleted || writeResult.IsCanceled) {
+                                break;
+                            }
                         }
+                        NamedPipeEventSource.Log.ServerDisconnectedFromClient(PipeName, InstanceId, byteCount == 0);
                     }
-                    NamedPipeEventSource.Log.ServerDisconnectedFromClient(PipeName, InstanceId, byteCount == 0);
-                }
-                catch (OperationCanceledException) {
-                    NamedPipeEventSource.Log.ListenCancel(nameof(NamedMessagePipeServer), PipeName, InstanceId);
-                    // this ends the  listen loop
-                    await pipelineWriter.CompleteAsync().ConfigureAwait(false);
-                    break;
-                }
-                catch (IOException ioex) {
-                    NamedPipeEventSource.Log.ServerConnectionError(PipeName, InstanceId, ioex);
-                    // we must call Disconnect without checking _serverStream.IsConnected, so we can't let the finally clause handle it
-                    _serverStream.Disconnect();
-                    // we continue the listen loop
-                    continue;
-                }
-                catch (Exception ex) {
-                    NamedPipeEventSource.Log.ListenError(nameof(NamedMessagePipeServer), PipeName, InstanceId, ex);
-                    // this ends the  listen loop
-                    await pipelineWriter.CompleteAsync().ConfigureAwait(false);
-                    break;
-                }
-                finally {
-                    NamedPipeEventSource.Log.ListenEnd(nameof(NamedMessagePipeServer), PipeName, InstanceId);
-                    if (_serverStream.IsConnected) {
-                        try { _serverStream.Disconnect(); }
-                        catch { }
+                    catch (OperationCanceledException) {
+                        NamedPipeEventSource.Log.ListenCancel(nameof(NamedMessagePipeServer), PipeName, InstanceId);
+                        // this ends the  listen loop
+                        break;
+                    }
+                    catch (IOException ioex) {
+                        NamedPipeEventSource.Log.ServerConnectionError(PipeName, InstanceId, ioex);
+                        // the finally clause disconnects, so we can continue the listen loop
+                        continue;
+                    }
+                    catch (InvalidOperationException ioex) when (connected && ioex is not ObjectDisposedException) {
+                        // the pipe was disconnected before we started reading, e.g. by an external call to Stream.Disconnect()
+                        NamedPipeEventSource.Log.ServerConnectionError(PipeName, InstanceId, ioex);
+                        continue;
+                    }
+                    catch (Exception ex) {
+                        NamedPipeEventSource.Log.ListenError(nameof(NamedMessagePipeServer), PipeName, InstanceId, ex);
+                        // this ends the  listen loop
+                        break;
+                    }
+                    finally {
+                        NamedPipeEventSource.Log.ListenEnd(nameof(NamedMessagePipeServer), PipeName, InstanceId);
+                        // We must not check _serverStream.IsConnected: when the client closed the pipe, it is broken
+                        // (IsConnected == false) but still needs to be disconnected before it can accept the next client.
+                        canReconnect = TryDisconnect();
                     }
                 }
+            }
+            finally {
+                // Completing the writer on every exit path, including the loop condition, ends the Messages() enumeration.
+                await pipelineWriter.CompleteAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Disconnects the server stream so that it can wait for the next client connection.
+        /// </summary>
+        /// <returns><c>false</c> if the stream is left in a state where it cannot accept another connection.</returns>
+        bool TryDisconnect() {
+            try {
+                _serverStream.Disconnect();
+                return true;
+            }
+            // not yet connected, already disconnected or disposed; the next WaitForConnectionAsync() call handles these states
+            catch (InvalidOperationException) {
+                return true;
+            }
+            // The stream remains broken, e.g. when an external call to Stream.Disconnect() raced a pending read,
+            // so every further WaitForConnectionAsync() call would fail immediately.
+            catch (IOException ex) {
+                NamedPipeEventSource.Log.ListenError(nameof(NamedMessagePipeServer), PipeName, InstanceId, ex);
+                return false;
             }
         }
 
