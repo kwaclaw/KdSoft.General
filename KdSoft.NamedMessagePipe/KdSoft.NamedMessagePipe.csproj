@@ -4,31 +4,31 @@
 
   <PropertyGroup>
     <Description>Text message exchange through Named Pipes.</Description>
-    <TargetFrameworks>net462;netstandard2.1;net6.0</TargetFrameworks>
-    <VersionPrefix>4.0.1</VersionPrefix>
+    <TargetFrameworks>net462;netstandard2.1;net10.0</TargetFrameworks>
+    <VersionPrefix>4.1.0</VersionPrefix>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
 
     <PackageReleaseNotes>
-      Dependency updates. Replaced vulnerable version of System.Text.Json.
+      Life-cycle bug fixes. Dependency updates.
     </PackageReleaseNotes>
 
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.IO.Pipelines" Version="9.0.0" />
+    <PackageReference Include="System.IO.Pipelines" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.1' ">
-    <PackageReference Include="System.Collections.Immutable" Version="9.0.0" />
-    <PackageReference Include="System.Text.Json" Version="9.0.0" />
+    <PackageReference Include="System.Collections.Immutable" Version="11.0.0" />
+    <PackageReference Include="System.Text.Json" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'net462' ">
-    <PackageReference Include="System.Collections.Immutable" Version="9.0.0" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="9.0.0" />
+    <PackageReference Include="System.Collections.Immutable" Version="11.0.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.0" />
   </ItemGroup>
 
 </Project>

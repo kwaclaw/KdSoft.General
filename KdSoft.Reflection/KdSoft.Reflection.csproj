@@ -6,7 +6,7 @@
     <Title>KdSoft.Reflection</Title>
     <Description>KdSoft.Reflection Class Library</Description>
     <VersionPrefix>3.0.1</VersionPrefix>
-    <TargetFrameworks>netstandard2.0;net462;net6.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net462;net10.0</TargetFrameworks>
     <PackageReleaseNotes>
       Dependency updates.
     </PackageReleaseNotes>
@@ -18,7 +18,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.DotNet.PlatformAbstractions" Version="3.1.6" />
-    <PackageReference Include="Microsoft.Extensions.DependencyModel" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyModel" Version="11.0.0" />
   </ItemGroup>
 
 </Project>
